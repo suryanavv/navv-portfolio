@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
-import { AnimatePresence, m, useReducedMotion } from "motion/react"
 import Lamp from "./Lamp"
 import type { Project } from "../data"
 
@@ -7,16 +6,17 @@ const NARROW = "(max-width: 639px)"
 
 // Projects as timetable rows. One line each until opened; opening reveals the screenshot,
 // a number, what was built, and links. The open row's slug goes in the URL so it can be shared.
+// Every row's details are always in the HTML (closed ones are collapsed and inert), so search
+// engines and AI crawlers can read them without clicking.
 export default function ProjectList({ projects }: { projects: Project[] }) {
-  const [open, setOpen] = useState<Set<string>>(() => {
-    const slug = window.location.hash.slice(1)
-    return new Set(projects.some((p) => p.slug === slug) ? [slug] : [])
-  })
+  const [open, setOpen] = useState<Set<string>>(() => new Set())
 
-  // Arriving on /#framecaption: scroll the opened row into view.
+  // Arriving on /#framecaption: open that row and scroll it into view. Done after load so the
+  // pre-rendered HTML and the first client render match.
   useEffect(() => {
     const slug = window.location.hash.slice(1)
     if (projects.some((p) => p.slug === slug)) {
+      setOpen(new Set([slug]))
       requestAnimationFrame(() => document.getElementById(`project-${slug}`)?.scrollIntoView({ block: "start" }))
     }
   }, [projects])
@@ -108,7 +108,6 @@ function ProjectRow({
   onToggle: () => void
   hover: HoverHandlers
 }) {
-  const reduceMotion = useReducedMotion()
   const panelId = `project-${project.slug}-details`
   const buttonId = `project-${project.slug}-title`
 
@@ -141,50 +140,44 @@ function ProjectRow({
         </button>
       </h3>
 
-      <AnimatePresence initial={false}>
-        {open && (
-          <m.div
-            id={panelId}
-            role="region"
-            aria-labelledby={buttonId}
-            className="overflow-hidden"
-            initial={{ height: 0 }}
-            animate={{ height: "auto" }}
-            exit={{ height: 0 }}
-            transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.2, 0.8, 0.2, 1] }}
-          >
-            <div className="pb-7 pl-5">
-              <m.img
-                src={`${project.image}-800.webp`}
-                srcSet={`${project.image}-800.webp 800w, ${project.image}-1600.webp 1600w`}
-                sizes="(min-width: 640px) 620px, 100vw"
-                width={1600}
-                height={1000}
-                alt={`Screenshot of ${project.title}`}
-                loading="lazy"
-                decoding="async"
-                className="aspect-[16/10] w-full rounded-sm border border-border bg-secondary object-cover object-top"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: reduceMotion ? 0 : 0.12, delay: reduceMotion ? 0 : 0.1 }}
-              />
-              <p className="mt-5">
-                {project.metric && <span className="font-medium">{project.metric}. </span>}
-                {project.detail}
-              </p>
-              <p className="mt-2 text-muted">Built with {project.stack}.</p>
-              <p className="mt-4 flex gap-6 text-sm">
-                <a className="link" href={project.live} target="_blank" rel="noopener noreferrer">
-                  Visit site
-                </a>
-                <a className="link" href={project.repo} target="_blank" rel="noopener noreferrer">
-                  Source code
-                </a>
-              </p>
-            </div>
-          </m.div>
-        )}
-      </AnimatePresence>
+      {/* Collapses with a grid-rows transition; when closed it's inert (not focusable or read out). */}
+      <div
+        id={panelId}
+        role="region"
+        aria-labelledby={buttonId}
+        inert={!open}
+        data-open={open}
+        className="project-panel grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] data-[open=true]:grid-rows-[1fr] motion-reduce:transition-none"
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="pb-7 pl-5">
+            <img
+              src={`${project.image}-800.webp`}
+              srcSet={`${project.image}-800.webp 800w, ${project.image}-1600.webp 1600w`}
+              sizes="(min-width: 640px) 620px, 100vw"
+              width={1600}
+              height={1000}
+              alt={`Screenshot of ${project.title}`}
+              loading="lazy"
+              decoding="async"
+              className="aspect-[16/10] w-full rounded-sm border border-border bg-secondary object-cover object-top"
+            />
+            <p className="mt-5">
+              {project.metric && <span className="font-medium">{project.metric}. </span>}
+              {project.detail}
+            </p>
+            <p className="mt-2 text-muted">Built with {project.stack}.</p>
+            <p className="mt-4 flex gap-6 text-sm">
+              <a className="link" href={project.live} target="_blank" rel="noopener noreferrer">
+                Visit site
+              </a>
+              <a className="link" href={project.repo} target="_blank" rel="noopener noreferrer">
+                Source code
+              </a>
+            </p>
+          </div>
+        </div>
+      </div>
     </li>
   )
 }

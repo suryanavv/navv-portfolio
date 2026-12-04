@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react"
 import { GREETINGS, GREETING_ROWS } from "./glyphs"
 import { blank, blit, dotoText, dotoWidth, fromRows, hjoin, LAMP, DOTO_CAP_ROWS, type Bitmap } from "./bitmap"
 import { LedModule } from "./LedModule"
+import { boardLayout, boardSizerScript, type BoardMetrics } from "./boardLayout"
 import "./board.css"
 
 type BoardProps = {
@@ -14,7 +15,6 @@ type BoardProps = {
 }
 
 const PAD = 1 // empty LED rows above and below content in every module
-const EDGE_PX = 14 // left/right inset, kept equal across modules with different pitches
 const CYCLE_MS = 4000
 const WIPE_MS = 300
 const BOOT_MS = 900
@@ -22,9 +22,6 @@ const FRAME_MS = 32
 const BOOT_BAND = 8 // columns of "warming up" noise at the boot frontier
 const BOOT_KEY = "board-booted"
 const STATUS_GAP = 3 // empty LEDs between the lamp and "Available"
-const NAME_MAX_PITCH = 10 // px per LED for the name on wide screens
-const NAME_MIN_ONE_LINE_PITCH = 6 // below this, the name breaks onto two lines
-const NAME_MAX_PITCH_STACKED = 7
 const NAME_LINE_GAP = 2 // empty LED rows between stacked name lines
 const GREETING_BITMAPS = GREETINGS.map((g) => fromRows(g.rows))
 const GREETING_MAX_W = Math.max(...GREETING_BITMAPS.map((b) => b.w))
@@ -33,6 +30,22 @@ const TELUGU = Math.max(0, GREETINGS.findIndex((g) => g.lang === "te"))
 const AUTO_STEPS = GREETINGS.length * 3 - 1
 // Baseline of the Latin greeting inside its 16-row bitmap (bottom lit row), used to sit the clock on it.
 const GREETING_BASELINE_ROW = 13
+
+// Everything the sizing maths needs, in LEDs. Widths only: Doto is a fixed grid, so this never
+// waits for the font, and it's identical on the server and in the browser.
+function boardMetrics(name: string, role: string, placeShort: string, available: boolean): BoardMetrics {
+  return {
+    nameW: dotoWidth(name),
+    wordWs: name.split(/\s+/).filter(Boolean).map(dotoWidth),
+    roleW: dotoWidth(role),
+    placeW: dotoWidth(placeShort),
+    statusW: available ? LAMP.w + STATUS_GAP + dotoWidth("Available") : 0,
+    secondsW: dotoWidth("00:00:00"),
+    greetingW: GREETING_MAX_W,
+    greetingRows: GREETING_ROWS,
+    capRows: DOTO_CAP_ROWS,
+  }
+}
 
 const timeFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Kolkata",
@@ -141,46 +154,24 @@ export default function Board({ name, role, place, available, className = "" }: 
     }
 
     // ---------- layout ----------
+    const metrics = boardMetrics(name, role, placeShort, available)
+
     // Writes sizes only, never reads layout back (reads after writes force a full-page reflow).
     let lastAvail = 0
     const layout = (avail: number) => {
       if (!avail || avail === lastAvail) return false
       lastAvail = avail
       // Widths only: Doto is a fixed grid, so sizing never waits for the font.
-      const nameW = dotoWidth(name)
-      const roleW = dotoWidth(role)
-      const statusW = available ? LAMP.w + STATUS_GAP + dotoWidth("Available") : 0
-
-      // Name module: the biggest LEDs on the board. If one line would make the name
-      // too small (phones), break it onto one line per word so it stays dominant.
-      const fit = (cols: number, max: number) => Math.max(2.5, Math.min(max, Math.floor((avail / (cols + 4)) * 2) / 2))
-      let pitchB = fit(nameW, NAME_MAX_PITCH)
-      nameLines = [name]
-      const words = name.split(/\s+/).filter(Boolean)
-      if (pitchB < NAME_MIN_ONE_LINE_PITCH && words.length > 1) {
-        nameLines = words
-        pitchB = fit(Math.max(...words.map((w) => dotoWidth(w))), NAME_MAX_PITCH_STACKED)
-      }
-      padB = Math.max(1, Math.round(EDGE_PX / pitchB))
-      const nameRows = nameLines.length * DOTO_CAP_ROWS + (nameLines.length - 1) * NAME_LINE_GAP + PAD * 2
-      modB.configure(pitchB, Math.floor(avail / pitchB), nameRows)
-
-      // Small modules share one pitch, up to 3px per LED.
-      const pitchS = Math.max(1.5, Math.min(3, Math.floor((avail / (roleW + 10)) * 4) / 4))
-      const colsS = Math.floor(avail / pitchS)
-      padA = padC = Math.max(2, Math.round(EDGE_PX / pitchS))
-
-      const secondsW = dotoWidth("00:00:00")
-      showSeconds = padA * 2 + GREETING_MAX_W + 8 + secondsW <= colsS
-      modA.configure(pitchS, colsS, GREETING_ROWS + PAD * 2)
-
-      const gap = 8
-      const placeW = dotoWidth(placeShort)
-      if (padC * 2 + roleW + placeW + statusW + gap * 2 <= colsS) cLayout = "one-row"
-      else if (padC * 2 + roleW + statusW + gap <= colsS) cLayout = "no-place"
-      else cLayout = "two-rows"
-      const rowsC = cLayout === "two-rows" && available ? DOTO_CAP_ROWS * 2 + 3 + PAD * 2 : DOTO_CAP_ROWS + PAD * 2
-      modC.configure(pitchS, colsS, rowsC)
+      const L = boardLayout(avail, metrics)
+      nameLines = L.name.stacked ? name.split(/\s+/).filter(Boolean) : [name]
+      padB = L.name.pad
+      modB.configure(L.name.pitch, L.name.cols, L.name.rows)
+      padA = padC = L.small.pad
+      showSeconds = L.showSeconds
+      cLayout = L.statusLayout
+      modA.configure(L.small.pitch, L.small.cols, L.greetingRows)
+      modC.configure(L.small.pitch, L.small.cols, L.statusRows)
+      const pitchS = L.small.pitch
 
       // The greeting button covers the greeting area of module A.
       // Module A is the first panel, so it sits at the frame's padding edge (set in CSS).
@@ -393,6 +384,11 @@ export default function Board({ name, role, place, available, className = "" }: 
           <div ref={bRef} className="led-module" />
           <div ref={cRef} className="led-module" />
         </div>
+        {/* Sizes the panels while the pre-rendered page is still parsing (no shift on load). */}
+        <script
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: boardSizerScript(boardMetrics(name, role, placeShort, available)) }}
+        />
 
         <button
           ref={greetButtonRef}

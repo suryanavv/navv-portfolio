@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useRef, useSyncExternalStore } from "react"
 import { flushSync } from "react-dom"
 import { m } from "motion/react"
 
@@ -8,6 +8,15 @@ type Theme = "dark" | "light"
 // so <html> is the single source of truth for the current theme.
 const readTheme = (): Theme =>
   document.documentElement.classList.contains("dark") ? "dark" : "light"
+
+// Re-render whenever the class on <html> changes. On the server (pre-rendering) there is no
+// <html> to read, so the pre-rendered button assumes dark; React corrects it while hydrating.
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange)
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
+  return () => observer.disconnect()
+}
+const serverTheme = (): Theme => "dark"
 
 function applyTheme(theme: Theme) {
   const root = document.documentElement
@@ -23,14 +32,11 @@ function applyTheme(theme: Theme) {
 
 export default function ThemeToggle() {
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const [theme, setTheme] = useState<Theme>(readTheme)
+  const theme = useSyncExternalStore(subscribe, readTheme, serverTheme)
 
   const handleThemeChange = async () => {
     const next: Theme = theme === "dark" ? "light" : "dark"
-    const update = () => {
-      applyTheme(next)
-      setTheme(next)
-    }
+    const update = () => applyTheme(next)
 
     const button = buttonRef.current
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
