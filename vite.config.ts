@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { PROFILE, WORK, PROJECTS, SKILL_GROUPS, EXPERTISE, LINKS } from './src/data'
+import { buildJsonLd } from './src/seo'
 
 // The one place the site's address lives. index.html uses %SITE_URL%; robots.txt and sitemap.xml are generated.
 const SITE_URL = 'https://suryanavv.in'
@@ -44,7 +45,7 @@ function site(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {
-        html = html.replaceAll('%SITE_URL%', SITE_URL)
+        html = html.replace('%JSON_LD%', buildJsonLd(SITE_URL, BUILD_DATE)).replaceAll('%SITE_URL%', SITE_URL)
         // Inline the (small) stylesheet so it doesn't block the first render with an extra request.
         if (ctx.bundle) {
           html = html.replace(/<link rel="stylesheet"[^>]*href="\/(assets\/[^"]+\.css)"[^>]*>/g, (tag, file) => {

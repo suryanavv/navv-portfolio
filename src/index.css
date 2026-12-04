@@ -102,7 +102,7 @@
     its left half is fully opaque, its right half is "unlit".
   */
   @media (prefers-reduced-motion: no-preference) {
-    .led-title {
+    .js .led-title {
       -webkit-mask-image: linear-gradient(to right, #000 50%, rgb(0 0 0 / 0.16) 50%);
       mask-image: linear-gradient(to right, #000 50%, rgb(0 0 0 / 0.16) 50%);
       -webkit-mask-size: 200% 100%;
@@ -114,7 +114,7 @@
         mask-position 480ms steps(12, end);
     }
 
-    .led-title[data-lit="true"] {
+    .js .led-title[data-lit="true"] {
       -webkit-mask-position: 0 0;
       mask-position: 0 0;
     }
@@ -167,7 +167,7 @@
 
   /* First view: chips switch on one after another, a few milliseconds apart. */
   @media (prefers-reduced-motion: no-preference) {
-    .skills[data-seen="false"] .skill-chip {
+    .js .skills[data-seen="false"] .skill-chip {
       opacity: 0;
       translate: 0 4px;
     }
@@ -208,7 +208,7 @@
         translate 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
-    .expertise[data-seen="false"] .expertise-item {
+    .js .expertise[data-seen="false"] .expertise-item {
       opacity: 0;
       translate: 0 4px;
     }

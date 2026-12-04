@@ -18,6 +18,7 @@
         if (theme !== "light" && theme !== "dark") {
           theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         }
+        document.documentElement.classList.add("js");
         document.documentElement.classList.toggle("dark", theme === "dark");
         document.documentElement.style.colorScheme = theme;
         var meta = document.querySelector('meta[name="theme-color"]');
@@ -60,80 +61,8 @@
     <meta name="twitter:image:alt" content="An LED departure board reading Surya Naveen, software engineer, Andhra Pradesh, available" />
 
     <!-- Structured Data (JSON-LD) -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "Person",
-          "@id": "%SITE_URL%/#person",
-          "name": "Surya Naveen Veeravalli",
-          "alternateName": [
-            "Surya Naveen",
-            "Naveen Veeravalli",
-            "Surya Veeravalli",
-            "suryanavv"
-          ],
-          "jobTitle": "Software Engineer",
-          "worksFor": {
-            "@type": "Organization",
-            "name": "Brightcone.ai",
-            "url": "https://www.brightcone.ai/"
-          },
-          "description": "Software engineer at Brightcone.ai building full-stack apps, AWS infrastructure and AI voice agents for healthcare. React, TypeScript, FastAPI, PostgreSQL.",
-          "image": "%SITE_URL%/og-image.png",
-          "url": "%SITE_URL%",
-          "sameAs": [
-            "https://github.com/suryanavv",
-            "https://www.linkedin.com/in/surya-naveen-veeravalli-609976257/"
-          ],
-          "address": {
-            "@type": "PostalAddress",
-            "addressRegion": "Andhra Pradesh",
-            "addressCountry": "India"
-          },
-          "knowsAbout": [
-            "TypeScript",
-            "React",
-            "Next.js",
-            "FastAPI",
-            "PostgreSQL",
-            "AWS",
-            "Docker",
-            "CI/CD",
-            "EHR integration",
-            "Voice agents",
-            "Prompt engineering",
-            "Workflow automation",
-            "Full-stack development"
-          ],
-          "hasOccupation": {
-            "@type": "Occupation",
-            "name": "Software Engineer",
-            "occupationLocation": {
-              "@type": "State",
-              "name": "Andhra Pradesh",
-              "addressCountry": "India"
-            }
-          }
-        },
-        {
-          "@type": "ProfilePage",
-          "@id": "%SITE_URL%/#profilepage",
-          "url": "%SITE_URL%",
-          "name": "Surya Naveen, software engineer",
-          "description": "Portfolio of Surya Naveen, a software engineer from Andhra Pradesh, India: work, projects and contact.",
-          "mainEntity": {
-            "@id": "%SITE_URL%/#person"
-          },
-          "publisher": {
-            "@id": "%SITE_URL%/#person"
-          },
-          "inLanguage": "en-US"
-        }
-      ]
-    }
-    </script>
+    <!-- Structured data, generated from src/data.ts by src/seo.ts at build time -->
+    <script type="application/ld+json">%JSON_LD%</script>
   </head>
   <body>
     <div id="root"></div>
