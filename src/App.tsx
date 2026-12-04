@@ -24,7 +24,7 @@ function App() {
         {/* Home: the board, then the intro */}
         <section id="home" aria-label="Introduction" className="scroll-mt-20">
           <div className="mx-auto w-full max-w-[880px]">
-            <Board name={PROFILE.name} role={PROFILE.role} place={PROFILE.place} available={PROFILE.available} />
+            <Board name={PROFILE.name} nameLines={PROFILE.nameLines} role={PROFILE.role} place={PROFILE.place} available={PROFILE.available} />
           </div>
 
           <div className="mx-auto mt-8 w-full max-w-[640px]">

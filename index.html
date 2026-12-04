@@ -31,11 +31,12 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
-    <meta name="apple-mobile-web-app-title" content="Surya Naveen" />
+    <meta name="apple-mobile-web-app-title" content="%SHORT_NAME%" />
 
-    <title>Surya Naveen | Software Engineer</title>
-    <meta name="description" content="Surya Naveen is a software engineer at Brightcone.ai in Andhra Pradesh, India, building full-stack apps with React, TypeScript, FastAPI and PostgreSQL, AWS infrastructure, and AI voice agents for healthcare." />
-    <meta name="author" content="Surya Naveen Veeravalli" />
+    <!-- Title, descriptions and name come from src/data.ts via src/seo.ts at build time -->
+    <title>%SEO_TITLE%</title>
+    <meta name="description" content="%SEO_DESCRIPTION%" />
+    <meta name="author" content="%NAME%" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="color-scheme" content="light dark" />
     <link rel="canonical" href="%SITE_URL%/" />
@@ -43,22 +44,22 @@
     <!-- Open Graph (WhatsApp, LinkedIn, Slack, Discord, iMessage) -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="%SITE_URL%/" />
-    <meta property="og:site_name" content="Surya Naveen" />
+    <meta property="og:site_name" content="%NAME%" />
     <meta property="og:locale" content="en_US" />
-    <meta property="og:title" content="Surya Naveen | Software Engineer" />
-    <meta property="og:description" content="Software engineer at Brightcone.ai building full-stack apps, AWS infrastructure and AI voice agents for healthcare. React, TypeScript, FastAPI, PostgreSQL." />
+    <meta property="og:title" content="%SEO_TITLE%" />
+    <meta property="og:description" content="%SEO_SHORT%" />
     <meta property="og:image" content="%SITE_URL%/og-image.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="An LED departure board reading Surya Naveen, software engineer, Andhra Pradesh, available" />
+    <meta property="og:image:alt" content="An LED departure board reading %NAME%, software engineer, Andhra Pradesh, available" />
 
     <!-- X / Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Surya Naveen | Software Engineer" />
-    <meta name="twitter:description" content="Software engineer at Brightcone.ai building full-stack apps, AWS infrastructure and AI voice agents for healthcare. React, TypeScript, FastAPI, PostgreSQL." />
+    <meta name="twitter:title" content="%SEO_TITLE%" />
+    <meta name="twitter:description" content="%SEO_SHORT%" />
     <meta name="twitter:image" content="%SITE_URL%/og-image.png" />
-    <meta name="twitter:image:alt" content="An LED departure board reading Surya Naveen, software engineer, Andhra Pradesh, available" />
+    <meta name="twitter:image:alt" content="An LED departure board reading %NAME%, software engineer, Andhra Pradesh, available" />
 
     <!-- Structured Data (JSON-LD) -->
     <!-- Structured data, generated from src/data.ts by src/seo.ts at build time -->

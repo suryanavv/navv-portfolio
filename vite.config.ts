@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { PROFILE, WORK, PROJECTS, SKILL_GROUPS, EXPERTISE, LINKS } from './src/data'
-import { buildJsonLd } from './src/seo'
+import { buildJsonLd, SEO_TITLE, SEO_DESCRIPTION, SEO_SHORT } from './src/seo'
 
 // The one place the site's address lives. index.html uses %SITE_URL%; robots.txt and sitemap.xml are generated.
 const SITE_URL = 'https://suryanavv.in'
@@ -16,6 +16,8 @@ function llmsTxt() {
   const links = [`- Email: ${PROFILE.email}`, ...LINKS.map((l) => `- [${l.label}](${l.href})`)]
   return [
     `# ${PROFILE.name}`,
+    '',
+    `Also known as: ${PROFILE.alsoKnownAs.join(', ')}.`,
     '',
     `> ${PROFILE.role} in ${PROFILE.place}.${PROFILE.available ? ' Available for work.' : ''}`,
     '',
@@ -45,7 +47,16 @@ function site(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {
-        html = html.replace('%JSON_LD%', buildJsonLd(SITE_URL, BUILD_DATE)).replaceAll('%SITE_URL%', SITE_URL)
+        // Escape for attribute values, then fill the placeholders.
+        const attr = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+        html = html
+          .replace('%JSON_LD%', buildJsonLd(SITE_URL, BUILD_DATE))
+          .replaceAll('%SEO_TITLE%', attr(SEO_TITLE))
+          .replaceAll('%SEO_DESCRIPTION%', attr(SEO_DESCRIPTION))
+          .replaceAll('%SEO_SHORT%', attr(SEO_SHORT))
+          .replaceAll('%SHORT_NAME%', attr(PROFILE.shortName))
+          .replaceAll('%NAME%', attr(PROFILE.name))
+          .replaceAll('%SITE_URL%', SITE_URL)
         // Inline the (small) stylesheet so it doesn't block the first render with an extra request.
         if (ctx.bundle) {
           html = html.replace(/<link rel="stylesheet"[^>]*href="\/(assets\/[^"]+\.css)"[^>]*>/g, (tag, file) => {

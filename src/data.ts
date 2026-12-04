@@ -1,7 +1,13 @@
 // All site content lives here.
 
 export const PROFILE = {
-  name: "Surya Naveen",
+  name: "Surya Naveen Veeravalli",
+  shortName: "Surya Naveen",
+  // How the name breaks on the LED board when it doesn't fit on one line.
+  nameLines: ["Surya Naveen", "Veeravalli"],
+  handle: "suryanavv",
+  // Other spellings and names people search for (used in structured data and llms.txt).
+  alsoKnownAs: ["Surya Naveen", "Suryanaveen", "Naveen Veeravalli", "Surya Veeravalli", "suryanavv"],
   role: "Software engineer",
   place: "Andhra Pradesh, India",
   available: true,
@@ -9,7 +15,7 @@ export const PROFILE = {
   // Add a résumé URL (e.g. "/resume.pdf" in public/) to show the Résumé button.
   resume: "" as string,
   intro: [
-    "I'm a software engineer who builds products end to end: React and TypeScript interfaces, FastAPI services and PostgreSQL underneath, and the AWS infrastructure they run on.",
+    "I'm Surya Naveen Veeravalli, suryanavv online, a software engineer and frontend developer who builds products end to end: React and TypeScript interfaces, FastAPI services and PostgreSQL underneath, and the AWS infrastructure they run on.",
     "At Brightcone.ai I work on AI-powered healthcare software, from EHR integrations and ElevenLabs voice agents to the automated workflows and CI/CD pipelines that keep it shipping.",
   ],
 }
