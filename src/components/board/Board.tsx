@@ -7,6 +7,8 @@ import "./board.css"
 
 type BoardProps = {
   name: string
+  /** Preferred line break for the name when one line would be too small, e.g. ["Surya Naveen", "Veeravalli"]. */
+  nameLines?: string[]
   role: string
   /** "Andhra Pradesh, India": the board shows the part before the first comma. */
   place: string
@@ -31,12 +33,21 @@ const AUTO_STEPS = GREETINGS.length * 3 - 1
 // Baseline of the Latin greeting inside its 16-row bitmap (bottom lit row), used to sit the clock on it.
 const GREETING_BASELINE_ROW = 13
 
+// The ways the name can be set on the board, best first: one line, the preferred two-line
+// break, then one word per line (narrow phones).
+function nameSettings(name: string, nameLines?: string[]) {
+  const words = name.split(/\s+/).filter(Boolean)
+  const options = [{ lines: [name], minPitch: 8, maxPitch: 10 }]
+  if (nameLines && nameLines.length > 1) options.push({ lines: nameLines, minPitch: 5, maxPitch: 9 })
+  if (words.length > 1) options.push({ lines: words, minPitch: 0, maxPitch: 7 })
+  return options
+}
+
 // Everything the sizing maths needs, in LEDs. Widths only: Doto is a fixed grid, so this never
 // waits for the font, and it's identical on the server and in the browser.
-function boardMetrics(name: string, role: string, placeShort: string, available: boolean): BoardMetrics {
+function boardMetrics(name: string, nameLines: string[] | undefined, role: string, placeShort: string, available: boolean): BoardMetrics {
   return {
-    nameW: dotoWidth(name),
-    wordWs: name.split(/\s+/).filter(Boolean).map(dotoWidth),
+    nameOptions: nameSettings(name, nameLines).map((o) => ({ lineWs: o.lines.map(dotoWidth), minPitch: o.minPitch, maxPitch: o.maxPitch })),
     roleW: dotoWidth(role),
     placeW: dotoWidth(placeShort),
     statusW: available ? LAMP.w + STATUS_GAP + dotoWidth("Available") : 0,
@@ -69,7 +80,7 @@ function noise(x: number, y: number, frame: number) {
 
 type CLayout = "one-row" | "no-place" | "two-rows"
 
-export default function Board({ name, role, place, available, className = "" }: BoardProps) {
+export default function Board({ name, nameLines, role, place, available, className = "" }: BoardProps) {
   const frameRef = useRef<HTMLDivElement>(null)
   const stackRef = useRef<HTMLDivElement>(null)
   const aRef = useRef<HTMLDivElement>(null)
@@ -112,7 +123,7 @@ export default function Board({ name, role, place, available, className = "" }: 
     let padA = 4
     let padB = 2
     let padC = 4
-    let nameLines: string[] = [name]
+    let lines: string[] = [name]
 
     // ---------- composition ----------
     const composeA = (index: number | null): Bitmap => {
@@ -128,7 +139,7 @@ export default function Board({ name, role, place, available, className = "" }: 
 
     const composeB = (): Bitmap => {
       const bmp = blank(modB.cols, modB.rows)
-      nameLines.forEach((line, i) => blit(bmp, dotoText(line), padB, PAD + i * (DOTO_CAP_ROWS + NAME_LINE_GAP)))
+      lines.forEach((line, i) => blit(bmp, dotoText(line), padB, PAD + i * (DOTO_CAP_ROWS + NAME_LINE_GAP)))
       return bmp
     }
 
@@ -154,7 +165,8 @@ export default function Board({ name, role, place, available, className = "" }: 
     }
 
     // ---------- layout ----------
-    const metrics = boardMetrics(name, role, placeShort, available)
+    const settings = nameSettings(name, nameLines)
+    const metrics = boardMetrics(name, nameLines, role, placeShort, available)
 
     // Writes sizes only, never reads layout back (reads after writes force a full-page reflow).
     let lastAvail = 0
@@ -163,7 +175,7 @@ export default function Board({ name, role, place, available, className = "" }: 
       lastAvail = avail
       // Widths only: Doto is a fixed grid, so sizing never waits for the font.
       const L = boardLayout(avail, metrics)
-      nameLines = L.name.stacked ? name.split(/\s+/).filter(Boolean) : [name]
+      lines = settings[L.name.option].lines
       padB = L.name.pad
       modB.configure(L.name.pitch, L.name.cols, L.name.rows)
       padA = padC = L.small.pad
@@ -365,7 +377,7 @@ export default function Board({ name, role, place, available, className = "" }: 
       document.removeEventListener("visibilitychange", onVisibility)
       for (const mod of [modA, modB, modC]) mod.root.replaceChildren()
     }
-  }, [name, role, placeShort, available])
+  }, [name, nameLines, role, placeShort, available])
 
   return (
     <div className={className}>
@@ -387,7 +399,7 @@ export default function Board({ name, role, place, available, className = "" }: 
         {/* Sizes the panels while the pre-rendered page is still parsing (no shift on load). */}
         <script
           suppressHydrationWarning
-          dangerouslySetInnerHTML={{ __html: boardSizerScript(boardMetrics(name, role, placeShort, available)) }}
+          dangerouslySetInnerHTML={{ __html: boardSizerScript(boardMetrics(name, nameLines, role, placeShort, available)) }}
         />
 
         <button

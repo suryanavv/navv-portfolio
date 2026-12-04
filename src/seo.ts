@@ -2,9 +2,12 @@
 // at build time so it always matches the page. No browser APIs: this runs in Node via vite.config.
 import { PROFILE, WORK, PROJECTS, SKILL_GROUPS, EXPERTISE, LINKS } from "./data"
 
-// Other spellings people search for. Kept here because they never appear on the page.
-const FULL_NAME = "Surya Naveen Veeravalli"
-const ALTERNATE_NAMES = ["Surya Naveen", "Naveen Veeravalli", "Surya Veeravalli", "suryanavv"]
+// Page title and descriptions, used in index.html (%SEO_TITLE%, %SEO_DESCRIPTION%, %SEO_SHORT%).
+// The name, the handle and "frontend" come first: these are what people search for.
+// Under ~60 characters so Google shows it whole; "frontend" is carried by the description.
+export const SEO_TITLE = `${PROFILE.name} (${PROFILE.handle}) – Software Engineer`
+export const SEO_DESCRIPTION = `${PROFILE.name} (${PROFILE.handle}) is a software engineer and frontend developer at Brightcone.ai in ${PROFILE.place}, building React and TypeScript interfaces, FastAPI backends on PostgreSQL, AWS infrastructure and AI voice agents.`
+export const SEO_SHORT = `Software engineer and frontend developer at Brightcone.ai. React, TypeScript, FastAPI, PostgreSQL, AWS and AI voice agents.`
 
 export function buildJsonLd(siteUrl: string, buildDate: string) {
   const person = `${siteUrl}/#person`
@@ -17,6 +20,7 @@ export function buildJsonLd(siteUrl: string, buildDate: string) {
       "@id": `${siteUrl}/#website`,
       url: `${siteUrl}/`,
       name: PROFILE.name,
+      alternateName: [PROFILE.shortName, PROFILE.handle],
       inLanguage: "en",
       publisher: { "@id": person },
     },
@@ -33,12 +37,14 @@ export function buildJsonLd(siteUrl: string, buildDate: string) {
     {
       "@type": "Person",
       "@id": person,
-      name: FULL_NAME,
-      alternateName: ALTERNATE_NAMES,
+      name: PROFILE.name,
+      givenName: PROFILE.shortName,
+      familyName: PROFILE.name.split(" ").pop(),
+      alternateName: PROFILE.alsoKnownAs,
       url: `${siteUrl}/`,
       image: `${siteUrl}/og-image.png`,
       email: `mailto:${PROFILE.email}`,
-      jobTitle: PROFILE.role,
+      jobTitle: ["Software Engineer", "Frontend Developer"],
       description: PROFILE.intro.join(" "),
       ...(current && {
         worksFor: { "@type": "Organization", name: current.company, ...(current.url && { url: current.url }) },

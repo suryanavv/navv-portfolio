@@ -4,8 +4,9 @@
 // paint and nothing below it shifts when JavaScript arrives.
 
 export type BoardMetrics = {
-  nameW: number // name width in LEDs
-  wordWs: number[] // each word of the name, in LEDs
+  // Ways to set the name, best first: each is the width (in LEDs) of every line. The first one
+  // that keeps the LEDs at least `minPitch` px wins; the last is used if none do.
+  nameOptions: { lineWs: number[]; minPitch: number; maxPitch: number }[]
   roleW: number
   placeW: number
   statusW: number // lamp + "Available", 0 when not available
@@ -16,7 +17,7 @@ export type BoardMetrics = {
 }
 
 export type BoardLayout = {
-  name: { pitch: number; cols: number; rows: number; pad: number; stacked: boolean }
+  name: { pitch: number; cols: number; rows: number; pad: number; option: number }
   small: { pitch: number; cols: number; pad: number }
   greetingRows: number
   statusRows: number
@@ -27,9 +28,6 @@ export type BoardLayout = {
 export function boardLayout(avail: number, k: BoardMetrics): BoardLayout {
   const PAD = 1 // empty LED rows above and below content in every module
   const EDGE_PX = 14 // left/right inset, kept equal across modules with different pitches
-  const NAME_MAX_PITCH = 10
-  const NAME_MIN_ONE_LINE_PITCH = 6 // below this, the name breaks onto one line per word
-  const NAME_MAX_PITCH_STACKED = 7
   const NAME_LINE_GAP = 2
   const GAP = 8
 
@@ -37,14 +35,19 @@ export function boardLayout(avail: number, k: BoardMetrics): BoardLayout {
     return Math.max(2.5, Math.min(max, Math.floor((avail / (cols + 4)) * 2) / 2))
   }
 
-  // Name: the biggest LEDs. Too small on one line (phones)? One line per word instead.
-  let namePitch = fit(k.nameW, NAME_MAX_PITCH)
-  let stacked = false
-  if (namePitch < NAME_MIN_ONE_LINE_PITCH && k.wordWs.length > 1) {
-    stacked = true
-    namePitch = fit(Math.max.apply(null, k.wordWs), NAME_MAX_PITCH_STACKED)
+  // Name: the biggest LEDs. Take the first way of setting it that stays large enough.
+  let option = k.nameOptions.length - 1
+  let namePitch = 0
+  for (let i = 0; i < k.nameOptions.length; i++) {
+    const o = k.nameOptions[i]
+    const p = fit(Math.max.apply(null, o.lineWs), o.maxPitch)
+    if (p >= o.minPitch || i === k.nameOptions.length - 1) {
+      option = i
+      namePitch = p
+      break
+    }
   }
-  const lines = stacked ? k.wordWs.length : 1
+  const lines = k.nameOptions[option].lineWs.length
   const nameRows = lines * k.capRows + (lines - 1) * NAME_LINE_GAP + PAD * 2
 
   // Greeting and status panels share a smaller pitch, up to 3px per LED.
@@ -65,7 +68,7 @@ export function boardLayout(avail: number, k: BoardMetrics): BoardLayout {
       cols: Math.floor(avail / namePitch),
       rows: nameRows,
       pad: Math.max(1, Math.round(EDGE_PX / namePitch)),
-      stacked: stacked,
+      option: option,
     },
     small: { pitch: smallPitch, cols: smallCols, pad: smallPad },
     greetingRows: k.greetingRows + PAD * 2,
